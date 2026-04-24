@@ -1,0 +1,94 @@
+.syllable-grid {
+  margin: 16px 0;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+}
+
+.syllable-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.gana-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.syllables-row {
+  display: flex;
+  gap: 4px;
+}
+
+.syllable-box {
+  width: 44px;
+  height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--bg-tertiary);
+  cursor: help;
+  transition: all var(--transition-fast);
+  border: 1px solid transparent;
+}
+
+.syllable-box:hover {
+  transform: translateY(-2px);
+}
+
+.box-laghu {
+  background: var(--accent-teal-dim);
+  border-color: rgba(64, 208, 192, 0.2);
+}
+
+.box-guru {
+  background: var(--accent-gold-dim);
+  border-color: rgba(240, 192, 64, 0.2);
+}
+
+.syllable-text {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.syllable-symbol {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.8;
+  font-family: monospace;
+}
+
+.box-laghu .syllable-symbol {
+  color: var(--accent-teal);
+}
+
+.box-guru .syllable-symbol {
+  color: var(--accent-gold);
+}
+
+.gana-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: var(--bg-tertiary);
+}
+
+@media (max-width: 600px) {
+  .syllable-box {
+    width: 36px;
+    height: 48px;
+  }
+  .syllable-text {
+    font-size: 16px;
+  }
+}

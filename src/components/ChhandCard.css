@@ -1,0 +1,127 @@
+.chhand-card {
+  padding: 20px;
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  transition: all var(--transition-normal);
+}
+
+.primary-match {
+  background: var(--gradient-card);
+  border-color: rgba(240, 192, 64, 0.3);
+  box-shadow: var(--shadow-glow-gold);
+  transform: scale(1.01);
+}
+
+.secondary-match {
+  opacity: 0.9;
+}
+
+.chhand-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.chhand-title-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.chhand-name {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.primary-match .chhand-name {
+  background: var(--gradient-gold);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.chhand-type.badge {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.confidence-indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 120px;
+}
+
+.confidence-bar-bg {
+  width: 100%;
+  height: 6px;
+  background: rgba(0, 0, 0, 0.3);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.confidence-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 1s ease-out;
+}
+
+.confidence-text {
+  font-size: 12px;
+  color: var(--text-muted);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.chhand-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.detail-row {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: 15px;
+}
+
+.detail-label {
+  color: var(--text-secondary);
+  font-weight: 600;
+  min-width: 60px;
+}
+
+.detail-value {
+  color: var(--text-primary);
+}
+
+.detail-value.highlight {
+  color: var(--accent-teal);
+  font-weight: 600;
+}
+
+.chhand-description {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-subtle);
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .chhand-name { font-size: 20px; }
+  .chhand-card-header { flex-direction: column; }
+  .confidence-indicator { align-items: flex-start; width: 100%; }
+}

@@ -122,69 +122,109 @@ function matchAksharmel(aksharCount, lgPattern, allLinesAnalysis) {
 
     // Special case: Upajati (mixed Indravajra + Upendravajra)
     if (chhand.id === 'upajati') {
-      if (aksharCount === 11 && allLinesAnalysis && allLinesAnalysis.length >= 2) {
-        const indra = AKSHARMEL_CHHANDS.find(c => c.id === 'indravajra');
+      // Current line must be 11 akshar (±1 tolerance)
+      if (Math.abs(aksharCount - 11) <= 1 && allLinesAnalysis && allLinesAnalysis.length >= 2) {
+        const indra   = AKSHARMEL_CHHANDS.find(c => c.id === 'indravajra');
         const upendra = AKSHARMEL_CHHANDS.find(c => c.id === 'upendravajra');
+
         if (indra && upendra) {
-          let hasIndra = false, hasUpendra = false;
+          // Classify EACH line as predominantly Indravajra or Upendravajra
+          // (Indravajra: GGLGGLLGLGG, Upendravajra: LGLGGLLGLGG — differ only at pos 0)
+          let indraCount = 0, upendraCount = 0, eligibleLines = 0;
+
           for (const lineA of allLinesAnalysis) {
+            if (Math.abs(lineA.aksharCount - 11) > 1) continue; // skip non-11-akshar lines
+            eligibleLines++;
             const sim1 = patternSimilarity(lineA.lgPattern, indra.lgPattern);
             const sim2 = patternSimilarity(lineA.lgPattern, upendra.lgPattern);
-            if (sim1 > 0.7) hasIndra = true;
-            if (sim2 > 0.7) hasUpendra = true;
+            if (sim1 >= 0.6 || sim2 >= 0.6) {
+              // Assign to whichever type it resembles MORE
+              if (sim1 >= sim2) indraCount++; else upendraCount++;
+            }
           }
-          if (hasIndra && hasUpendra) {
-            matches.push({ chhand, confidence: 0.85, reason: 'ઇન્દ્રવજ્રા + ઉપેન્દ્રવજ્રાનું મિશ્રણ' });
+
+          // Valid Upajati: most lines eligible and BOTH types present
+          const totalL = allLinesAnalysis.length;
+          if (eligibleLines >= Math.ceil(totalL / 2) && indraCount > 0 && upendraCount > 0) {
+            const conf = Math.min(0.95, 0.75 + (eligibleLines / totalL) * 0.2);
+            matches.push({
+              chhand,
+              confidence: conf,
+              reason: `ઇન્દ્રવજ્રા (${indraCount}) + ઉપેન્દ્રવજ્રા (${upendraCount}) = ઉપજાતિ`,
+            });
           }
         }
       }
       continue;
     }
 
-    // Standard aksharmel matching
-    if (chhand.lgPattern && chhand.akshar > 0 && aksharCount > 0 && aksharCount % chhand.akshar === 0) {
-      const chunks = aksharCount / chhand.akshar;
-      
-      // Check first chunk
-      let firstMatch = 0;
-      for (let i = 0; i < chhand.akshar; i++) {
-        if (lgPattern[i] === chhand.lgPattern[i]) firstMatch++;
-      }
-      const firstDiff = chhand.akshar - firstMatch;
+    // Standard aksharmel matching — allow ±1 akshar tolerance (n-1, n, n+1)
+    if (chhand.lgPattern && chhand.akshar > 0 && aksharCount > 0) {
+      // Find the closest multiple of chhand.akshar within ±1 of aksharCount
+      const exactChunks = aksharCount / chhand.akshar;
+      const floorChunks = Math.floor(exactChunks);
+      const ceilChunks = Math.ceil(exactChunks);
 
-      let isMatch = false;
-      let totalMatch = firstMatch;
-      let reasonStr = firstDiff === 0 ? '૧૦૦% પેટર્ન મેળ' : `${firstDiff} અક્ષરનો તફાવત`;
-
-      if (chunks === 1) {
-        if (firstDiff <= 2) isMatch = true;
-      } else {
-        // Check last chunk
-        let lastMatch = 0;
-        const lastOffset = (chunks - 1) * chhand.akshar;
-        for (let i = 0; i < chhand.akshar; i++) {
-          if (lgPattern[lastOffset + i] === chhand.lgPattern[i]) lastMatch++;
-        }
-        const lastDiff = chhand.akshar - lastMatch;
-
-        if (firstDiff <= 2 && lastDiff <= 2) {
-           isMatch = true;
-           totalMatch = (firstMatch + lastMatch) / 2;
-           reasonStr = `સળંગ ${chunks} ચરણ (પ્રથમ અને અંતિમ ચરણ મેળ)`;
-        } else if (firstDiff <= 2 || lastDiff <= 2) {
-           isMatch = true;
-           totalMatch = Math.max(firstMatch, lastMatch);
-           reasonStr = `સળંગ ${chunks} ચરણ (ઓછામાં ઓછું 1 ચરણ મેળ)`;
+      // Candidate chunk counts: exact multiples where |aksharCount - chunks*chhand.akshar| <= 1
+      const candidateChunks = new Set();
+      for (const c of [floorChunks, ceilChunks]) {
+        if (c > 0 && Math.abs(aksharCount - c * chhand.akshar) <= 1) {
+          candidateChunks.add(c);
         }
       }
 
-      if (isMatch) {
-        const confidence = totalMatch / chhand.akshar;
-        matches.push({
-          chhand,
-          confidence: Math.min(1.0, confidence + (chunks > 1 ? 0.05 : 0)),
-          reason: reasonStr,
-        });
+      for (const chunks of candidateChunks) {
+        const aksharDiff = Math.abs(aksharCount - chunks * chhand.akshar); // 0 or 1
+        const isOffByOne = aksharDiff === 1;
+
+        // Check first chunk
+        let firstMatch = 0;
+        for (let i = 0; i < chhand.akshar && i < lgPattern.length; i++) {
+          if (lgPattern[i] === chhand.lgPattern[i]) firstMatch++;
+        }
+        const firstDiff = chhand.akshar - firstMatch;
+
+        let isMatch = false;
+        let totalMatch = firstMatch;
+        let reasonStr = firstDiff === 0
+          ? '૧૦૦% પેટર્ન મેળ'
+          : `${firstDiff} અક્ષરનો તફાવત`;
+        if (isOffByOne) reasonStr += ` (±${aksharDiff} અક્ષર)`;
+
+        if (chunks === 1) {
+          if (firstDiff <= 2) isMatch = true;
+        } else {
+          // Check last chunk
+          let lastMatch = 0;
+          const lastOffset = (chunks - 1) * chhand.akshar;
+          for (let i = 0; i < chhand.akshar && (lastOffset + i) < lgPattern.length; i++) {
+            if (lgPattern[lastOffset + i] === chhand.lgPattern[i]) lastMatch++;
+          }
+          const lastDiff = chhand.akshar - lastMatch;
+
+          if (firstDiff <= 2 && lastDiff <= 2) {
+            isMatch = true;
+            totalMatch = (firstMatch + lastMatch) / 2;
+            reasonStr = `સળંગ ${chunks} ચરણ (પ્રથમ અને અંતિમ ચરણ મેળ)`;
+            if (isOffByOne) reasonStr += ` (±${aksharDiff} અક્ષર)`;
+          } else if (firstDiff <= 2 || lastDiff <= 2) {
+            isMatch = true;
+            totalMatch = Math.max(firstMatch, lastMatch);
+            reasonStr = `સળંગ ${chunks} ચરણ (ઓછામાં ઓછું 1 ચરણ મેળ)`;
+            if (isOffByOne) reasonStr += ` (±${aksharDiff} અક્ષર)`;
+          }
+        }
+
+        if (isMatch) {
+          // Apply a small confidence penalty for off-by-one matches
+          const offByOnePenalty = isOffByOne ? 0.05 : 0;
+          const confidence = (totalMatch / chhand.akshar) - offByOnePenalty;
+          matches.push({
+            chhand,
+            confidence: Math.min(1.0, Math.max(0.1, confidence + (chunks > 1 ? 0.05 : 0))),
+            reason: reasonStr,
+          });
+        }
       }
     }
   }
@@ -306,63 +346,118 @@ export function analyzeText(text) {
     };
   });
 
-  // Try Aksharmel matching (must match on ALL lines to be considered valid)
-  let validAksharmelMatches = [];
-  
-  if (linesAnalysis.length > 0) {
-    validAksharmelMatches = matchAksharmel(
-      linesAnalysis[0].aksharCount,
-      linesAnalysis[0].lgPattern,
-      linesAnalysis
-    );
-    
-    // Intersect with subsequent lines
-    for (let i = 1; i < linesAnalysis.length; i++) {
-      const nextLineMatches = matchAksharmel(
-        linesAnalysis[i].aksharCount,
-        linesAnalysis[i].lgPattern,
-        linesAnalysis
-      );
-      
-      validAksharmelMatches = validAksharmelMatches.filter(m1 => 
-        nextLineMatches.some(m2 => m2.chhand.id === m1.chhand.id)
-      );
+  // ── Per-line chhand identification ──────────────────────────────────────────
+  const perLineAksharmatches = linesAnalysis.map(la =>
+    matchAksharmel(la.aksharCount, la.lgPattern, linesAnalysis)
+  );
+
+  // Attach each line's top chhand so the UI can show it inline
+  linesAnalysis.forEach((la, i) => {
+    la.lineChhand = perLineAksharmatches[i][0] || null;
+  });
+
+  // ── Majority-vote Aksharmel matching ────────────────────────────────────────
+  const chhandLineCount = {};
+  for (const lm of perLineAksharmatches) {
+    for (const m of lm) {
+      if (!chhandLineCount[m.chhand.id]) {
+        chhandLineCount[m.chhand.id] = { count: 0, bestMatch: null };
+      }
+      chhandLineCount[m.chhand.id].count++;
+      const cur = chhandLineCount[m.chhand.id];
+      if (!cur.bestMatch || m.confidence > cur.bestMatch.confidence) {
+        cur.bestMatch = m;
+      }
     }
   }
 
-  // Deduplicate Aksharmel matches first
+  const totalLines = linesAnalysis.length;
+  const requiredMatches = Math.max(1, Math.ceil(totalLines / 2)); // ≥ 50% = majority
+
+  // ── Upajati promotion ──────────────────────────────────────────────────────
+  // If both Indravajra and Upendravajra appear across lines → it's Upajati.
+  // Synthesize it as the primary result and demote the individual chhands.
+  const indraCount   = chhandLineCount['indravajra']?.count  || 0;
+  const upendraCount = chhandLineCount['upendravajra']?.count || 0;
+  if (indraCount > 0 && upendraCount > 0) {
+    const upajatiChhand = AKSHARMEL_CHHANDS.find(c => c.id === 'upajati');
+    if (upajatiChhand) {
+      chhandLineCount['upajati'] = {
+        count: totalLines, // treat as matching the whole poem
+        bestMatch: {
+          chhand: upajatiChhand,
+          confidence: 0.95,
+          reason: `ઇન્દ્રવજ્રા (${indraCount}) + ઉપેન્દ્રવજ્રા (${upendraCount}) = ઉપજાતિ`,
+        },
+      };
+      // Demote Indravajra / Upendravajra so they don't compete as majority
+      chhandLineCount['indravajra'].count  = 0;
+      chhandLineCount['upendravajra'].count = 0;
+    }
+  }
+
+  const majorityAksharmel = [];
+  const minorityAksharmel = [];
+
+  for (const [id, { count, bestMatch }] of Object.entries(chhandLineCount)) {
+    if (!bestMatch) continue;
+    const missedLines = totalLines - count;
+    const penalizedConf = Math.max(0.1, bestMatch.confidence - missedLines * 0.1);
+    const reasonSuffix = missedLines > 0 ? ` (${missedLines} પંક્તિ ±1 અક્ષર)` : '';
+    const entry = {
+      chhand: bestMatch.chhand,
+      confidence: penalizedConf,
+      reason: bestMatch.reason + reasonSuffix,
+      matchedLines: count,
+      totalLines,
+    };
+    if (count >= requiredMatches) {
+      majorityAksharmel.push(entry);
+    } else {
+      minorityAksharmel.push(entry);
+    }
+  }
+
+  majorityAksharmel.sort((a, b) => b.confidence - a.confidence);
+  minorityAksharmel.sort((a, b) => b.matchedLines - a.matchedLines || b.confidence - a.confidence);
+
+  // Deduplicate majority Aksharmel
   const seenAksharmel = new Set();
-  const uniqueAksharmel = validAksharmelMatches.filter(m => {
+  const uniqueMajority = majorityAksharmel.filter(m => {
     if (seenAksharmel.has(m.chhand.id)) return false;
     seenAksharmel.add(m.chhand.id);
     return true;
   });
 
-  let allMatches = [...uniqueAksharmel];
+  // Deduplicate minority Aksharmel (exclude ids already in majority)
+  const seenMinority = new Set(seenAksharmel);
+  const uniqueMinority = minorityAksharmel.filter(m => {
+    if (seenMinority.has(m.chhand.id)) return false;
+    seenMinority.add(m.chhand.id);
+    return true;
+  });
 
-  // Try Matramel matching ONLY if no Aksharmel match found
-  if (allMatches.length === 0) {
+  // Primary matches = majority Aksharmel; fallback to Matramel only when empty
+  let primaryMatches = [...uniqueMajority];
+  let matramelMatches = [];
+
+  if (primaryMatches.length === 0) {
     const lineMtraCounts = linesAnalysis.map(l => l.matraCount);
-    const matramelMatches = matchMatramel(lineMtraCounts);
-    allMatches.push(...matramelMatches);
+    matramelMatches = matchMatramel(lineMtraCounts);
+    primaryMatches = matramelMatches;
   }
 
-  const seen = new Set();
-  const uniqueMatches = allMatches.filter(m => {
-    if (seen.has(m.chhand.id)) {
-      return false;
-    }
-    seen.add(m.chhand.id);
-    return true;
-  }).sort((a, b) => b.confidence - a.confidence);
+  // Top 5 primary matches (sorted by confidence, already sorted above)
+  const topMatches = primaryMatches.slice(0, 5);
 
   return {
     lines: linesAnalysis,
-    matches: uniqueMatches.slice(0, 5), // Top 5 matches
+    matches: topMatches,              // majority / primary results
+    minorityMatches: uniqueMinority.slice(0, 3), // chhands some lines matched
     totalLines: linesAnalysis.length,
     summary: {
       aksharCounts: linesAnalysis.map(l => l.aksharCount),
-      matraCounts: linesAnalysis.map(l => l.matraCount),
+      matraCounts:  linesAnalysis.map(l => l.matraCount),
     },
   };
 }

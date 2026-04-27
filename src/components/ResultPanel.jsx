@@ -19,7 +19,7 @@ export default function ResultPanel({ analysis }) {
     );
   }
 
-  const { lines, matches } = analysis;
+  const { lines, matches, minorityMatches = [] } = analysis;
 
   return (
     <div className="result-panel animate-fade-in-up">
@@ -28,12 +28,13 @@ export default function ResultPanel({ analysis }) {
         <p className="result-subtitle">Analysis Results</p>
       </div>
 
+      {/* ── Primary (majority) matches ────────────────────────────────── */}
       {matches.length > 0 ? (
         <div className="matches-section">
           <h3 className="section-heading gujarati">ઓળખાયેલ છંદ (Identified Chhand)</h3>
           <div className="matches-grid">
             {matches.map((match, i) => (
-              <ChhandCard key={i} match={match} isPrimary={i === 0} />
+              <ChhandCard key={match.chhand.id} match={match} isPrimary={i === 0} />
             ))}
           </div>
         </div>
@@ -44,6 +45,24 @@ export default function ResultPanel({ analysis }) {
         </div>
       )}
 
+      {/* ── Minority matches (some lines matched a different chhand) ───── */}
+      {minorityMatches.length > 0 && (
+        <div className="matches-section">
+          <h3 className="section-heading minority-heading gujarati">
+            અલ્પ-મત મેળ (Minority Matches)
+          </h3>
+          <p className="minority-subtitle">
+            Some lines matched these chhands — shown with line count
+          </p>
+          <div className="matches-grid">
+            {minorityMatches.map((match) => (
+              <ChhandCard key={match.chhand.id} match={match} isMinority />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ── Per-line breakdown ────────────────────────────────────────── */}
       <div className="lines-section">
         <h3 className="section-heading gujarati">પંક્તિ વિશ્લેષણ (Line Analysis)</h3>
         {lines.map((lineAnalysis, index) => (
@@ -53,11 +72,16 @@ export default function ResultPanel({ analysis }) {
               <div className="stats-badges">
                 <span className="stat-badge badge-akshar gujarati">અક્ષર: {lineAnalysis.aksharCount}</span>
                 <span className="stat-badge badge-matra gujarati">માત્રા: {lineAnalysis.matraCount}</span>
+                {lineAnalysis.lineChhand && (
+                  <span className="stat-badge badge-chhand gujarati" title={lineAnalysis.lineChhand.reason}>
+                    {lineAnalysis.lineChhand.chhand.name}
+                  </span>
+                )}
               </div>
             </div>
-            
+
             <SyllableGrid lineAnalysis={lineAnalysis} />
-            
+
             <div className="line-summary">
               <div className="summary-item">
                 <span className="summary-label gujarati">પેટર્ન (લઘુ/ગુરુ):</span>
@@ -69,6 +93,17 @@ export default function ResultPanel({ analysis }) {
                 <span className="summary-label gujarati">ગણ રચના:</span>
                 <span className="summary-value gujarati">{lineAnalysis.ganaFormula || 'લાગુ પડતું નથી'}</span>
               </div>
+              {lineAnalysis.lineChhand && (
+                <div className="summary-item">
+                  <span className="summary-label gujarati">મેળ:</span>
+                  <span className="summary-value gujarati line-chhand-tag">
+                    {lineAnalysis.lineChhand.chhand.name}
+                    <span className="line-chhand-conf">
+                      {' '}({Math.round(lineAnalysis.lineChhand.confidence * 100)}%)
+                    </span>
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         ))}

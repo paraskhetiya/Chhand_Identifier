@@ -17,6 +17,23 @@
   opacity: 0.9;
 }
 
+.minority-match {
+  opacity: 0.85;
+  border-color: rgba(160, 96, 240, 0.3);
+  background: linear-gradient(135deg, rgba(160, 96, 240, 0.05), var(--bg-card));
+}
+
+.lines-badge {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(160, 96, 240, 0.18);
+  color: #b57af5;
+  border: 1px solid rgba(160, 96, 240, 0.4);
+  white-space: nowrap;
+}
+
 .chhand-card-header {
   display: flex;
   justify-content: space-between;
